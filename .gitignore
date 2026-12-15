@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+
+# Data and model weights
+data/
+best_model.pth
+
+# Project folders
+phase_0_pytorch/
+neural_networks/
+
+# Common Python & PyTorch artifacts (optional)
+__pycache__/
+*.py[cod]
+*.pt
+*.ckpt
+.env
