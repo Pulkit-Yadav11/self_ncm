@@ -1,139 +1,109 @@
 # Building NCM from Scratch
 
-An educational implementation of **Neural Compression Models (NCM)** using PyTorch, inspired by the paper and official implementation from [HazyResearch/NCM](https://github.com/HazyResearch/ncm).
+An independent PyTorch implementation of [Next Concept Modelling:(NCM)](https://arxiv.org/abs/2610.14162), inspired by the research and official implementation from [HazyResearch](https://github.com/HazyResearch/ncm).
 
-The goal is to understand and implement the NCM architecture step by step, investigate its design choices, and eventually train and evaluate it on the LM1B dataset.
+The project focuses on understanding and implementing the NCM architecture from scratch,including multiscale vector quantization,hierarchical representations,and parallel code prediction.
 
-> **Status:** Work in Progress 🚧
+## Architecture
 
-## Current Progress
+```text
+Input Sequence
+      |
+      v
+    Encoder
+      |
+      v
+Multiscale Vector Quantization
+      |
+      v
+  Discrete Codes
+      |
+      v
+ NCM Generator
+      |
+      v
+ Predicted Codes
+      |
+      v
+    Decoder
+      |
+      v
+Output Sequence
+```
 
-### 1. Dataset Preparation
-- [x] Downloaded LM1B dataset files.
-- [x] Loaded tokenized sequences using NumPy memory mapping.
-- [x] Implemented a PyTorch Dataset class.
-- [x] Verified training and validation data shapes.
-- [x] Verified sequence length (128) and vocabulary size (30,522).
+## Components
 
-### 2. Tokenizer Architecture
+- **Tokenizer:** Transformer-based encoder and decoder for converting input sequences into discrete multiscale representations.
+- **Vector Quantizer:** Residual vector quantization with separate codebooks,EMA updates,and coarse-to-fine reconstruction.
+- **Generator:** Transformer-based architecture with level-wise conditioning and parallel code prediction.
+- **Attention:** Configurable hierarchical attention patterns for interactions between quantization levels.
 
-**Encoder**
-- [x] Token embeddings.
-- [x] Learnable positional embeddings.
-- [x] Multi-head self-attention.
-- [x] Feed-forward network.
-- [x] Transformer encoder blocks.
+## Model Configuration
 
-**Residual Vector Quantization**
-- [x] Separate codebooks for multiple quantization levels.
-- [x] EMA-based codebook updates.
-- [x] Residual-based coarse-to-fine quantization.
-- [x] Downsampling and upsampling between levels.
-- [x] Cumulative reconstruction.
-- [x] Cutoff-based reconstruction selection.
-- [x] Cumulative VQ loss.
-- [x] Gradient-flow and codebook-stability smoke tests.
 
-**Decoder**
-- [x] Transformer-based decoder.
-- [x] Final vocabulary projection.
-- [x] Reconstruction logits.
-
-### 3. Current Quantizer Test Configuration
+### Tokenizer
 
 | Parameter | Value |
 |---|---:|
-| Batch size | 2 |
-| Sequence length | 128 |
-| Embedding dimension | 64 |
-| Codebook size | 128 |
+| Embedding dimension | 256 |
+| Attention heads | 8 |
+| Feed-forward hidden dimension | 1,024 |
+| Encoder layers | 1 |
+| Decoder layers | 1 |
+| Codebook size | 512 |
+| Number of quantization levels | 3 |
+| Level lengths | [1, 32, 128] |
+| Decoder dropout | 0.1 |
+| Decoder positional embeddings | Disabled |
+| Decoder compression factor | 1 |
+
+### Vector Quantizer
+
+| Parameter | Value |
+|---|---:|
+| Quantization method | Residual VQ |
+| Codebook updates | EMA |
+| Commitment cost | 0.25 |
+| EMA decay | 0.99 |
+| Numerical stability epsilon | 1e-5 |
+| Codebooks | Separate per level |
+
+### Generator
+
+| Parameter | Configuration |
+|---|---|
+| Architecture | Transformer |
+| Embedding dimension | 256 |
+| Attention heads | 8 |
+| Feed-forward hidden dimension | 1,024 |
+| Transformer layers | 1 |
+| Codebook size | 512 |
 | Quantization levels | 3 |
-| Level lengths | 1, 32, 128 |
+| Level lengths | [1, 32, 128] |
+| Dropout | 0.1 |
+| Attention pattern | Block diagonal |
+| Prediction heads | Independent per level |
+| Conditioning | Previous reconstructions |
 
-Latest smoke test:
-- VQ Loss: approximately 2.09
-- Codebook values finite and stable.
-- Codebooks do not require gradients.
-- Encoder receives gradients.
-- Output reconstruction shape: `(2, 128, 64)`.
+*Generator dimensions and level configuration describe the current working configuration; dropout and attention pattern are constructor defaults.*
 
-*These are random-input smoke-test results, not trained model results.*
+## Attention Patterns
 
-## Project Structure
+The generator supports two hierarchical attention configurations:
 
-```text
-self_ncm/
-│
-├── tokenizer/
-│   ├── encoder.py
-│   ├── quantizer.py
-│   ├── decoder.py
-│   └── tokenizer.py
-│
-├── generator/
-│   ├── embeddings.py
-│   ├── attention.py
-│   ├── transformer.py
-│   ├── conditioning.py
-│   └── generator.py
-│
-├── training/
-│   ├── lm1b_dataset.py
-│   ├── train_tokenizer.py
-│   ├── train_generator.py
-│   └── train_joint.py
-│
-├── inference/
-├── evaluation/
-├── experiments/
-├── data/
-│   └── lm1b/
-│
-└── main.py
-```
+- **Block Diagonal:** Each quantization level attends only to positions within the same level.
+- **Block Causal:** Each level attends to itself and all preceding levels.
 
-## What's Next?
-
-### Phase 1: Complete Tokenizer Training
-- [ ] Finalize tokenizer loss and training loop.
-- [ ] Train tokenizer on LM1B.
-- [ ] Monitor reconstruction loss and codebook utilization.
-- [ ] Evaluate reconstruction quality.
-- [ ] Save and reload trained tokenizer checkpoints.
-
-### Phase 2: Implement NCM Generator
-- [ ] Implement level-wise code embeddings.
-- [ ] Implement conditioning on previous quantization levels.
-- [ ] Implement Transformer-based code prediction.
-- [ ] Implement parallel prediction within each level.
-- [ ] Implement generator training objective.
-
-### Phase 3: Training & Integration
-- [ ] Train generator using tokenizer-generated code IDs.
-- [ ] Integrate tokenizer and generator.
-- [ ] Implement complete generation pipeline.
-- [ ] Experiment with joint training.
-
-### Phase 4: Evaluation & Experiments
-- [ ] Evaluate generative perplexity.
-- [ ] Compare different quantization level configurations.
-- [ ] Investigate codebook utilization and reconstruction quality.
-- [ ] Experiment with level scheduling and quantization strategies.
-- [ ] Compare results against the original NCM implementation.
 
 ## Tech Stack
 
 - Python 3.10
 - PyTorch
 - NumPy
-- LM1B Dataset
 - CUDA
 
-## Reference
+## References
 
-- [Original NCM Repository – HazyResearch](https://github.com/HazyResearch/ncm)
-- [Neural Compression Models – Research Paper](https://arxiv.org/abs/2610.14162)
+- [Next-Concept Modeling: Fast, Parallel Coarse-to-Fine Text Generation — Research Paper](https://arxiv.org/abs/2610.14162)
+- [Original NCM Implementation — HazyResearch](https://github.com/HazyResearch/ncm)
 
-## Disclaimer
-
-This repository is an independent, educational implementation built incrementally to understand NCM architecture and its underlying mechanisms. It is currently under development and is not yet a faithful or complete reproduction of the original implementation.
