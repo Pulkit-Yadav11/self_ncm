@@ -35,16 +35,6 @@ class PositionalEmbedding(nn.Module):
         return self.embedding(positions)
 
 
-position_embedding = PositionalEmbedding(
-    max_length=128,
-    embedding_dim=256
-)
-
-input_ids = torch.randint(0, 10000, (2, 128))
-
-position_output = position_embedding(input_ids)
-
-print("Position output:", position_output.shape)
 
 
 class EncoderInput(nn.Module):
@@ -61,7 +51,7 @@ class EncoderInput(nn.Module):
 
     def forward(self,input_ids):
         token_vectors=self.token_embedding(input_ids)
-        position_vectors=position_embedding(input_ids)
+        position_vectors=self.position_embedding(input_ids)
 
         output=token_vectors+position_vectors
 

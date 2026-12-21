@@ -283,6 +283,7 @@ def multiscale_quantize(z, quantizers, level_lengths, cutoff=None):
         selected_reconstruction = z_hat
     else:
         selected_reconstruction = cumulative_reconstructions[cutoff - 1]
+    selected_reconstruction=z+(selected_reconstruction-z).detach()
 
     return (
         selected_reconstruction,
